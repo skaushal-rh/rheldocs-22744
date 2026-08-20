@@ -75,6 +75,15 @@ For a list of configuration variables that you can use in `/etc/rear/local.conf`
 ----
 NETFS_KEEP_OLD_BACKUP_COPY=y
 ----
++
+[NOTE]
+====
+Setting `NETFS_KEEP_OLD_BACKUP_COPY=no` does not disable this feature. ReaR treats this variable as a boolean that is true whenever the value is non-empty, so both `=y` and `=no` keep the old backup copy. To disable retention, leave the variable empty:
+
+----
+NETFS_KEEP_OLD_BACKUP_COPY=
+----
+====
 
 ** To make the backups incremental, meaning that only the changed files are backed up on each run, add the following line:
 +
