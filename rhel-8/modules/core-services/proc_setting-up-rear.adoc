@@ -1,0 +1,149 @@
+:_mod-docs-content-type: PROCEDURE
+[id="proc_setting-up-rear_{context}"]
+= Setting up ReaR and manually creating a backup
+
+[role="_abstract"]
+To create a rescue system, first install the packages for the Relax-and-Recover (ReaR) utility, adjust ReaR settings, and manually generate a system backup. This prepares your system for potential disaster recovery operations.
+
+.Prerequisites
+
+* The necessary configurations based on your backup restore plan are ready.
++
+[NOTE]
+====
+The following steps use the `NETFS` backup method in example configurations. This method is fully-integrated and built-in with ReaR, and produces a backup in a location specified by the `BACKUP_URL` configuration setting. By default it uses the system `tar` utility to create a backup archive named `backup.tar.gz`.
+====
+
+* You are using the Intel 64 or AMD64 (x86-64) hardware architecture, or the IBM POWER little-endian (ppc64le) architecture.
++
+If you are using the IBM Z architecture, see xref:proc_using-a-rear-rescue-image-on-ibm-z-architecture_assembly_recovering-and-restoring-a-system[Using a ReaR rescue image on the 64-bit IBM Z architecture].
+ifeval::[{ProductNumber} == 8]
++
+ReaR currently does not support the 64-bit ARM architecture.
+endif::[]
+ifeval::[{ProductNumber} == 9]
++
+On the 64-bit ARM architecture, ReaR is currently provided only as a link:https://access.redhat.com/support/offerings/techpreview[Technology Preview] in RHEL 9.7 and later. 
+endif::[]
+
+.Procedure
+
+. Install the ReaR utility:
++
+[subs="+quotes,attributes"]
+----
+# *{PackageManagerCommand} install rear*
+----
+
+. Modify the ReaR configuration file in an editor of your choice, for example:
++
+[subs="+quotes,attributes"]
+----
+# *vi /etc/rear/local.conf*
+----
+
+** Add the backup setting details to `/etc/rear/local.conf`. For example, in the case of the `NETFS` backup method, add the following lines:
++
+[subs="+quotes,attributes"]
+----
+BACKUP=NETFS
+OUTPUT=ISO
+BACKUP_URL=_<data-backup-location>_
+OUTPUT_URL=_<rescue-image-location>_
+----
++   
+Replace _<data-backup-location>_ with the location for the `tar` data backup, and _<rescue-image-location>_ with the location for the rescue system `ISO` image. For example:
++
+[subs="+quotes,attributes"]
+----
+BACKUP=NETFS
+OUTPUT=ISO
+
+# Backup is stored on an external drive
+BACKUP_URL=file:///run/media/user/external_drive/server_backups/
+
+# The ISO is stored on a dedicated NFS share
+OUTPUT_URL=nfs://backup-server.local/exports/rear/
+----
++
+For further information on the syntax of the `/etc/rear/local.conf` file and for supported formats of `BACKUP_URL` and `OUTPUT_URL`, see the `rear(8)` man page.
++
+For a list of configuration variables that you can use in `/etc/rear/local.conf`, as well as their default values, see the `/usr/share/rear/conf/default.conf` file.
+
+** To configure ReaR to keep the previous backup archive when the new one is created, also add the following line to the configuration file:
++
+----
+NETFS_KEEP_OLD_BACKUP_COPY=y
+----
+
+** To make the backups incremental, meaning that only the changed files are backed up on each run, add the following line:
++
+----
+BACKUP_TYPE=incremental
+----
+
+** If you are planning to boot the ReaR rescue system on UEFI firmware, add the following line to ensure the boot does not fail:
++
+----
+SECURE_BOOT_BOOTLOADER=/boot/efi/EFI/redhat/shimx64.efi
+----
+ifeval::[{ProductNumber} == 9]
++
+If your system is using the 64-bit ARM architecture (`aarch64`), use the following line instead:
++
+----
+SECURE_BOOT_BOOTLOADER=/boot/efi/EFI/redhat/shimaa64.efi
+----
+endif::[]
+
+. Create a rescue system and data backup based on your restore plan. For example, when using the `NETFS` backup method, run the following command:
++
+[subs="+quotes,attributes"]
+----
+# *rear mkbackup*
+----
+
+.. If you need to create only the rescue system, use the  `rear mkrescue` command instead
+
+.. If you need to create only the data backup, use the `rear mkbackuponly` command instead.
+
+. Optional: Schedule regular automatic ReaR backup. You can use a variety of backup methods, based on your use case. For example:
+
+ifeval::[{ProductNumber} == 8]
+
+** Adjust the `/etc/cron.d/rear` crontab file to regularly perform the `rear mkbackup` command:
++
+----
+30 1 * * * /usr/sbin/rear mkbackup
+----
++
+[NOTE]
+====
+By default setting in the `/etc/cron.d/rear` file runs the `rear mkrescue` command automatically at 1:30 AM every day to create a rescue system. However, the default setting does not create a backup of the data.
+====
+endif::[]
+
+ifeval::[{ProductNumber} == 9]
+** Create a `/etc/cron.d/rear` crontab file, and add the following line:
++
+----
+30 1 * * * /usr/sbin/rear mkbackup
+----
++
+This runs the the `rear mkbackup` command at 1:30 AM every day, which creates a rescue system and a data backup in the location set up in the `/etc/rear/local.conf` file.
+endif::[]
+
+** If you use an external backup method, schedule an external backup. The details depend on the backup method that you are using in ReaR.
+
+
+.Verification
+
+. Burn the ISO image of the rescue system to a DVD, and attempt to use the DVD to boot.
++
+If this displays a *Relax-and-Recover* interface after booting, the rescue DVD works correctly.
+
+. Use the ReaR interface to restore the system, and test that the restored system works.
+
+.Next steps
+* xref:recovering-your-system-by-using-rear_assembly_recovering-and-restoring-a-system[Recovering your system by using ReaR]
+* xref:rear-exceptions_assembly_recovering-and-restoring-a-system[Modifying the content of the ReaR backup]
